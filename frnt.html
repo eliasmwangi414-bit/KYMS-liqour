@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KYMS Liquor Store - Order via WhatsApp</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom Scrollbar for Categories */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Fade in animation */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Responsive adjustments */
+        @media (max-width: 360px) {
+            .text-responsive {
+                font-size: 0.875rem;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans pb-24">
+
+    <header class="sticky top-0 z-40 bg-gray-900/95 backdrop-blur-md border-b border-gray-800 shadow-lg">
+        <div class="container mx-auto px-3 sm:px-4">
+            <div class="flex justify-between items-center mb-3 sm:mb-4 py-3 sm:py-4">
+                <div class="flex-1 min-w-0">
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-extrabold tracking-tight text-yellow-500 truncate">KYMS LIQUOR</h1>
+                    <p class="text-xs sm:text-sm text-gray-400">Marurui • Delivery in 20 mins</p>
+                </div>
+                <div class="flex items-center gap-2 bg-green-500/10 px-2 sm:px-3 py-1 rounded-full border border-green-500/20 flex-shrink-0 ml-2">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-xs font-bold text-green-400 whitespace-nowrap">OPEN 24/7</span>
+                </div>
+            </div>
+
+            <div class="relative mb-3 sm:mb-4">
+                <i class="fa-solid fa-search absolute left-3 sm:left-4 top-3.5 text-gray-500"></i>
+                <input type="text" id="searchInput" placeholder="Search drinks (e.g. Gin, Tusker)..." 
+                    class="w-full bg-gray-800 border border-gray-700 rounded-xl py-2.5 sm:py-3 pl-9 sm:pl-10 pr-4 text-sm focus:outline-none focus:border-yellow-500 focus:ring-1 focus:ring-yellow-500 transition-all placeholder-gray-500">
+            </div>
+
+            <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar" id="categoryContainer">
+                <!-- Categories will be rendered here -->
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-3 sm:px-4 py-3 sm:py-4">
+        <div id="productGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
+            <!-- Products will be rendered here -->
+        </div>
+    </main>
+
+    <div id="floatingCartBtn" class="fixed bottom-4 sm:bottom-6 right-3 sm:right-6 z-30 hidden transition-transform hover:scale-105 active:scale-95">
+        <button onclick="toggleCart()" class="bg-yellow-500 text-black font-bold py-2 sm:py-3 px-4 sm:px-6 rounded-full shadow-lg shadow-yellow-500/30 flex items-center gap-2 sm:gap-3">
+            <i class="fa-solid fa-cart-shopping"></i>
+            <span id="cartCountBadge" class="text-sm sm:text-base">0 Items</span>
+        </button>
+    </div>
+
+    <div id="cartModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex-col justify-end transition-opacity duration-300">
+        <div class="bg-gray-900 w-full max-w-md mx-auto rounded-t-3xl border-t border-gray-700 max-h-[90vh] sm:max-h-[85vh] flex flex-col shadow-2xl transform transition-transform duration-300 translate-y-full" id="cartContent">
+            
+            <div class="w-full flex justify-center pt-3">
+                <div class="w-12 h-1.5 bg-gray-700 rounded-full"></div>
+            </div>
+
+            <div class="p-4 sm:p-6 flex-1 overflow-y-auto">
+                <div class="flex justify-between items-center mb-4 sm:mb-6">
+                    <h2 class="text-xl sm:text-2xl font-bold text-white">Your Order</h2>
+                    <button onclick="toggleCart()" class="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-gray-400 hover:text-white hover:bg-gray-700">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div id="cartItemsContainer" class="space-y-3 sm:space-y-4">
+                    <!-- Cart items will be rendered here -->
+                </div>
+
+                <div id="emptyCartMessage" class="hidden flex-col items-center justify-center py-8 sm:py-10 text-gray-500">
+                    <i class="fa-solid fa-wine-bottle text-3xl sm:text-4xl mb-3 opacity-50"></i>
+                    <p class="text-sm sm:text-base">Your cart is empty.</p>
+                    <button onclick="toggleCart()" class="mt-3 sm:mt-4 text-yellow-500 hover:underline text-sm sm:text-base">Start Browsing</button>
+                </div>
+            </div>
+
+            <div class="p-4 sm:p-6 bg-gray-800 border-t border-gray-700">
+                <div class="mb-3 sm:mb-4">
+                    <label class="text-xs uppercase font-bold text-gray-500 mb-1 sm:mb-2 block">Delivery Location</label>
+                    <div class="flex items-center bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 sm:py-3">
+                        <i class="fa-solid fa-map-pin text-yellow-500 mr-2 sm:mr-3"></i>
+                        <input type="text" id="deliveryLocation" value="Marurui (Near Quickmart)" class="bg-transparent w-full text-white text-sm outline-none placeholder-gray-600">
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center mb-3 sm:mb-4 text-base sm:text-lg">
+                    <span class="text-gray-400">Total</span>
+                    <span class="font-bold text-white text-xl sm:text-2xl" id="cartTotalDisplay">KES 0</span>
+                </div>
+
+                <button onclick="checkoutWhatsApp()" class="w-full bg-green-500 hover:bg-green-600 text-black font-bold py-3 sm:py-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg shadow-green-500/20">
+                    <i class="fa-brands fa-whatsapp text-lg sm:text-xl"></i>
+                    <span class="text-sm sm:text-base">Order via WhatsApp</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATA (Simulating a Database) ---
+        const products = [
+            { id: 1, name: "Captain Morgan Gold", price: 1800, category: "Rum", img: "https://www.topdrinks.com/media/catalog/product/c/a/captain-morgan-spiced-gold_1.jpg" },
+            { id: 2, name: "Chrome Gin 750ml", price: 800, category: "Gin", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_xNqa_v3FpQyuvQO9zUoFjA_kKGDJ2ZzMWA&s" },
+            { id: 3, name: "Tusker Lager (6-Pack)", price: 1300, category: "Beer", img: "https://d12pr2676766.cloudfront.net/images/b/ae/baec3b25-b403-4972-bc08-251f49638686_1142512_t653_1586510340578.png" },
+            { id: 4, name: "Jameson Whiskey", price: 2400, category: "Whiskey", img: "https://cdn.shopify.com/s/files/1/0074/3807/3909/products/Jameson_Irish_Whiskey_1_1024x1024.jpg?v=1592415668" },
+            { id: 5, name: "Smirnoff Ice Black (6pcs)", price: 1500, category: "Beer", img: "https://www.dialadrinkwf.co.ke/wp-content/uploads/2021/08/Smirnoff-ice-black-cans-6pcs.jpg" },
+            { id: 6, name: "Coca Cola (2L)", price: 200, category: "Mixers", img: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT6yF8g7-9l5W5wR0z3V7hFq1x8uL6eK9j8rA&s" },
+            { id: 7, name: "Gilbeys Gin", price: 1350, category: "Gin", img: "https://www.dialadrinkwf.co.ke/wp-content/uploads/2021/08/Gilbeys-Gin-750ml.jpg" },
+            { id: 8, name: "Black Label", price: 3500, category: "Whiskey", img: "https://bonvivant.co.ke/wp-content/uploads/2021/05/johnnie-walker-black-label-12-years-750ml.jpg" },
+        ];
+
+        const categories = ["All", "Whiskey", "Gin", "Rum", "Beer", "Mixers"];
+
+        // --- 2. STATE MANAGEMENT ---
+        let cart = JSON.parse(localStorage.getItem('kyms-cart')) || [];
+        let activeCategory = "All";
+        const KYMS_PHONE_NUMBER = "254796766338"; // REPLACE THIS
+
+        // --- 3. CORE FUNCTIONS ---
+
+        function init() {
+            renderCategories();
+            renderProducts();
+            updateCartUI();
+        }
+
+        // Render Categories
+        function renderCategories() {
+            const container = document.getElementById('categoryContainer');
+            container.innerHTML = categories.map(cat => `
+                <button onclick="setCategory('${cat}')" 
+                    class="whitespace-nowrap px-3 sm:px-4 md:px-5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-bold transition-all ${activeCategory === cat ? 'bg-yellow-500 text-black' : 'bg-gray-800 text-gray-400 border border-gray-700 hover:border-yellow-500'}">
+                    ${cat}
+                </button>
+            `).join('');
+        }
+
+        function setCategory(cat) {
+            activeCategory = cat;
+            renderCategories();
+            renderProducts();
+        }
+
+        // Render Products
+        function renderProducts() {
+            const grid = document.getElementById('productGrid');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+
+            const filtered = products.filter(p => {
+                const matchesCat = activeCategory === "All" || p.category === activeCategory;
+                const matchesSearch = p.name.toLowerCase().includes(searchTerm);
+                return matchesCat && matchesSearch;
+            });
+
+            grid.innerHTML = filtered.map(p => `
+                <div class="bg-gray-800 rounded-xl p-2 sm:p-3 border border-gray-700 flex flex-col fade-in h-full">
+                    <div class="aspect-square bg-white rounded-lg mb-2 sm:mb-3 flex items-center justify-center p-1 sm:p-2 overflow-hidden relative">
+                        <img src="${p.img}" alt="${p.name}" class="object-contain h-full w-full" loading="lazy">
+                    </div>
+                    <h3 class="font-semibold text-xs sm:text-sm mb-1 leading-tight text-gray-200 line-clamp-2 h-8 sm:h-10">${p.name}</h3>
+                    <div class="mt-auto flex items-center justify-between pt-2">
+                        <span class="text-yellow-500 font-bold text-xs sm:text-sm">KES ${p.price}</span>
+                        <button onclick="addToCart(${p.id})" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gray-700 hover:bg-yellow-500 hover:text-black flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- 4. CART LOGIC ---
+
+        function addToCart(id) {
+            const product = products.find(p => p.id === id);
+            const existing = cart.find(item => item.id === id);
+
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ ...product, qty: 1 });
+            }
+            saveCart();
+            // Show visual feedback
+            showToast(`${product.name} added to cart!`);
+        }
+
+        function showToast(message) {
+            // Remove existing toast if any
+            const existingToast = document.getElementById('toast');
+            if (existingToast) existingToast.remove();
+            
+            const toast = document.createElement('div');
+            toast.id = 'toast';
+            toast.className = 'fixed bottom-16 sm:bottom-20 left-1/2 transform -translate-x-1/2 bg-green-500 text-white px-4 py-2 rounded-full shadow-lg z-50 animate-bounce';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 2000);
+        }
+
+        function removeFromCart(id) {
+            cart = cart.filter(item => item.id !== id);
+            saveCart();
+        }
+
+        function updateQty(id, change) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.qty += change;
+                if (item.qty < 1) item.qty = 1;
+                saveCart();
+            }
+        }
+
+        function saveCart() {
+            localStorage.setItem('kyms-cart', JSON.stringify(cart));
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            // Update Floating Button
+            const totalQty = cart.reduce((acc, item) => acc + item.qty, 0);
+            const badge = document.getElementById('cartCountBadge');
+            const floatBtn = document.getElementById('floatingCartBtn');
+            
+            badge.innerText = `${totalQty} Item${totalQty !== 1 ? 's' : ''}`;
+            
+            if (totalQty > 0) {
+                floatBtn.classList.remove('hidden');
+            } else {
+                floatBtn.classList.add('hidden');
+            }
+
+            // Update Modal Content
+            const container = document.getElementById('cartItemsContainer');
+            const emptyMsg = document.getElementById('emptyCartMessage');
+            const totalDisplay = document.getElementById('cartTotalDisplay');
+
+            if (cart.length === 0) {
+                container.innerHTML = '';
+                emptyMsg.classList.remove('hidden');
+                emptyMsg.classList.add('flex');
+                totalDisplay.innerText = "KES 0";
+                return;
+            }
+
+            emptyMsg.classList.add('hidden');
+            emptyMsg.classList.remove('flex');
+
+            let total = 0;
+            container.innerHTML = cart.map(item => {
+                total += item.price * item.qty;
+                return `
+                <div class="flex items-center justify-between bg-gray-800 p-2 sm:p-3 rounded-xl border border-gray-700">
+                    <div class="flex-1 min-w-0 mr-2">
+                        <h4 class="font-medium text-xs sm:text-sm text-gray-200 truncate">${item.name}</h4>
+                        <p class="text-yellow-500 text-xs mt-0.5 sm:mt-1">KES ${item.price * item.qty}</p>
+                    </div>
+                    <div class="flex items-center gap-2 sm:gap-3 bg-gray-900 rounded-full px-1.5 sm:px-2 py-0.5 sm:py-1 border border-gray-700 flex-shrink-0">
+                        <button onclick="updateQty(${item.id}, -1)" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center text-gray-400 hover:text-white"><i class="fa-solid fa-minus text-xs"></i></button>
+                        <span class="text-xs sm:text-sm font-bold w-3 sm:w-4 text-center">${item.qty}</span>
+                        <button onclick="updateQty(${item.id}, 1)" class="w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center text-gray-400 hover:text-white"><i class="fa-solid fa-plus text-xs"></i></button>
+                    </div>
+                    <button onclick="removeFromCart(${item.id})" class="ml-2 text-red-500 hover:text-red-400 w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-trash text-xs sm:text-sm"></i>
+                    </button>
+                </div>
+                `;
+            }).join('');
+
+            totalDisplay.innerText = `KES ${total}`;
+        }
+
+        // --- 5. UI INTERACTIONS ---
+
+        function toggleCart() {
+            const modal = document.getElementById('cartModal');
+            const content = document.getElementById('cartContent');
+            
+            if (modal.classList.contains('hidden')) {
+                // Open
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => {
+                    content.classList.remove('translate-y-full');
+                }, 10);
+            } else {
+                // Close
+                content.classList.add('translate-y-full');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        // --- 6. WHATSAPP CHECKOUT ENGINE ---
+
+        function checkoutWhatsApp() {
+            if (cart.length === 0) return;
+
+            const location = document.getElementById('deliveryLocation').value;
+            const total = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+            
+            // Build the message
+            let message = `*NEW ORDER FROM WEBSITE* 🛒\n\n`;
+            cart.forEach(item => {
+                message += `▪ ${item.qty}x ${item.name} @ KES ${item.price}\n`;
+            });
+            
+            message += `\n*Total: KES ${total}*\n`;
+            message += `\n📍 Location: ${location}`;
+            message += `\n\n_Please confirm delivery time._`;
+
+            // Open WhatsApp
+            const url = `https://wa.me/${KYMS_PHONE_NUMBER}?text=${encodeURIComponent(message)}`;
+            window.open(url, '_blank');
+        }
+
+        // Search Listener
+        document.getElementById('searchInput').addEventListener('input', renderProducts);
+
+        // Close cart modal when clicking outside
+        document.getElementById('cartModal').addEventListener('click', function(e) {
+            if (e.target.id === 'cartModal') {
+                toggleCart();
+            }
+        });
+
+        // Initialize App
+        init();
+
+    </script>
+</body>
+</html>
